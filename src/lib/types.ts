@@ -1,0 +1,156 @@
+export type Session = 'sang' | 'chieu'
+export type AttendanceStatus = 'co-mat' | 'vang-co-phep' | 'vang-khong-phep' | 'di-muon'
+export type GradeType = 'tx' | 'gk' | 'ck'
+export type Semester = 'HK1' | 'HK2'
+export type LessonPlanStatus = 'chua-soan' | 'dang-soan' | 'da-soan' | 'da-day'
+export type Priority = 'thap' | 'trung-binh' | 'cao'
+
+export interface ClassItem {
+  id: string
+  name: string
+  subject: string
+  schoolYear: string
+  note: string
+}
+
+export interface Student {
+  id: string
+  classId: string
+  name: string
+  code: string
+  gender: string
+  note: string
+}
+
+export interface TimetableEntry {
+  id: string
+  classId: string
+  /** 2 = Thứ 2, ..., 7 = Thứ 7, 8 = Chủ nhật */
+  weekday: number
+  period: number
+  session: Session
+  room: string
+  note: string
+}
+
+export interface Grade {
+  id: string
+  studentId: string
+  classId: string
+  semester: Semester
+  type: GradeType
+  score: number
+  label: string
+}
+
+export interface Attendance {
+  id: string
+  classId: string
+  date: string // YYYY-MM-DD
+  studentId: string
+  status: AttendanceStatus
+}
+
+export interface LessonPlan {
+  id: string
+  classId: string
+  title: string
+  date: string // YYYY-MM-DD, có thể rỗng
+  status: LessonPlanStatus
+  content: string
+}
+
+export interface TaskItem {
+  id: string
+  title: string
+  category: string
+  dueDate: string // YYYY-MM-DD, có thể rỗng
+  priority: Priority
+  done: boolean
+}
+
+export interface AppData {
+  classes: ClassItem[]
+  students: Student[]
+  timetable: TimetableEntry[]
+  grades: Grade[]
+  attendance: Attendance[]
+  lessonPlans: LessonPlan[]
+  tasks: TaskItem[]
+}
+
+export const WEEKDAYS: { value: number; label: string }[] = [
+  { value: 2, label: 'Thứ 2' },
+  { value: 3, label: 'Thứ 3' },
+  { value: 4, label: 'Thứ 4' },
+  { value: 5, label: 'Thứ 5' },
+  { value: 6, label: 'Thứ 6' },
+  { value: 7, label: 'Thứ 7' },
+]
+
+export const ATTENDANCE_LABELS: Record<AttendanceStatus, string> = {
+  'co-mat': 'Có mặt',
+  'vang-co-phep': 'Vắng có phép',
+  'vang-khong-phep': 'Vắng không phép',
+  'di-muon': 'Đi muộn',
+}
+
+export const GRADE_LABELS: Record<GradeType, string> = {
+  tx: 'Thường xuyên (×1)',
+  gk: 'Giữa kỳ (×2)',
+  ck: 'Cuối kỳ (×3)',
+}
+
+export const GRADE_WEIGHTS: Record<GradeType, number> = { tx: 1, gk: 2, ck: 3 }
+
+export const LESSON_PLAN_LABELS: Record<LessonPlanStatus, string> = {
+  'chua-soan': 'Chưa soạn',
+  'dang-soan': 'Đang soạn',
+  'da-soan': 'Đã soạn',
+  'da-day': 'Đã dạy',
+}
+
+export const PRIORITY_LABELS: Record<Priority, string> = {
+  thap: 'Thấp',
+  'trung-binh': 'Trung bình',
+  cao: 'Cao',
+}
+
+export function uid(): string {
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 9)}`
+}
+
+export function todayISO(): string {
+  const d = new Date()
+  const y = d.getFullYear()
+  const m = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  return `${y}-${m}-${day}`
+}
+
+/** Thứ trong tuần theo quy ước của app: 2 = Thứ 2, ..., 8 = Chủ nhật. */
+export function todayWeekday(): number {
+  const jsDay = new Date().getDay() // 0 = Chủ nhật
+  return jsDay === 0 ? 8 : jsDay + 1
+}
+
+/** Điểm trung bình có trọng số; trả về null khi chưa có điểm. */
+export function averageScore(grades: Grade[]): number | null {
+  if (grades.length === 0) return null
+  let sum = 0
+  let weight = 0
+  for (const g of grades) {
+    const w = GRADE_WEIGHTS[g.type]
+    sum += g.score * w
+    weight += w
+  }
+  return weight === 0 ? null : sum / weight
+}
+
+export function rankFromAverage(avg: number | null): string {
+  if (avg === null) return '—'
+  if (avg >= 8) return 'Giỏi'
+  if (avg >= 6.5) return 'Khá'
+  if (avg >= 5) return 'Trung bình'
+  return 'Yếu'
+}

@@ -1,0 +1,99 @@
+# Quản lý công việc giáo viên bộ môn
+
+Web app tất cả trong một cho giáo viên bộ môn, viết bằng **Vite + React + TypeScript**.
+App chạy hoàn toàn ở phía client, **không cần backend, không cần biến môi trường**, dữ liệu lưu
+bằng `localStorage` trên trình duyệt của người dùng.
+
+## Tính năng
+
+1. **Tổng quan**: lịch dạy hôm nay dạng timeline, số liệu lớp / học sinh / tiết, việc sắp đến hạn và quá hạn.
+2. **Lịch dạy**: bảng theo Thứ 2 – Thứ 7, buổi sáng / chiều, tiết, lớp; thêm / xóa tiết dạy.
+3. **Lớp học**: tạo lớp, thêm học sinh từng em hoặc dán cả danh sách, điểm danh theo ngày với
+   4 trạng thái (Có mặt, Vắng có phép, Vắng không phép, Đi muộn) và tổng kết số buổi vắng.
+4. **Sổ điểm**: theo lớp và học kỳ, điểm thường xuyên hệ số 1, giữa kỳ hệ số 2, cuối kỳ hệ số 3;
+   tự tính điểm trung bình và xếp loại tham khảo (Giỏi / Khá / Trung bình / Yếu).
+5. **Giáo án**: trạng thái Chưa soạn → Đang soạn → Đã soạn → Đã dạy.
+6. **Công việc**: loại việc, hạn, mức ưu tiên, đánh dấu hoàn thành, lọc quá hạn.
+
+## Dữ liệu mẫu có sẵn
+
+Đúng thời khóa biểu đã nhập trong app gốc: **9 lớp môn TIN** (11X7, 11T6, 11X3, 12T7, 12T9,
+12T10, 11T8, 12T8, 11X5) và **18 tiết buổi sáng**:
+
+- Thứ 2: Tiết 1 11X7, Tiết 2 12T10, Tiết 3 12T8
+- Thứ 3: Tiết 1 11T6, Tiết 2 11X7, Tiết 3 12T7
+- Thứ 4: Tiết 1 11X3, Tiết 2 11T8, Tiết 3 11T8, Tiết 4 11X5, Tiết 5 11T6
+- Thứ 5: Tiết 1 12T7, Tiết 3 12T8, Tiết 4 11X3, Tiết 5 11X5
+- Thứ 6: Tiết 1 12T9, Tiết 2 12T9, Tiết 3 12T10
+- Thứ 7: trống
+
+Học sinh, điểm, giáo án và công việc bắt đầu trống, người dùng tự nhập trong app.
+Nút **“Đặt lại dữ liệu mẫu”** ở đầu trang sẽ đưa dữ liệu về đúng trạng thái mẫu ban đầu này.
+
+## Chạy ở máy của bạn
+
+Yêu cầu: Node.js 18 trở lên.
+
+```bash
+npm install
+npm run dev
+```
+
+Mở địa chỉ mà terminal in ra (thường là http://localhost:5173).
+
+Build để kiểm tra / deploy:
+
+```bash
+npm run build
+npm run preview
+```
+
+## Đưa code lên GitHub
+
+Chạy trong thư mục dự án (thay `<ten-tai-khoan>` và `<ten-repo>` bằng của bạn;
+tạo repo trống trên GitHub trước, không tick thêm README / .gitignore / license):
+
+```bash
+git init
+git add .
+git commit -m "Web app quan ly cong viec giao vien bo mon"
+git branch -M main
+git remote add origin https://github.com/<ten-tai-khoan>/<ten-repo>.git
+git push -u origin main
+```
+
+Lần sau khi sửa code, chỉ cần:
+
+```bash
+git add .
+git commit -m "Mo ta thay doi"
+git push
+```
+
+## Deploy lên Vercel
+
+1. Vào [vercel.com](https://vercel.com), đăng nhập bằng tài khoản GitHub.
+2. Nhấn **Add New → Project → Import Git Repository**, chọn repo vừa push.
+3. Cài đặt (Vercel thường tự nhận đúng, kiểm tra lại cho chắc):
+   - **Framework Preset:** Vite
+   - **Build Command:** `npm run build`
+   - **Output Directory:** `dist`
+   - **Install Command:** `npm install` (mặc định)
+4. Nhấn **Deploy**. Không cần thêm biến môi trường nào.
+5. Sau này mỗi lần push code mới lên GitHub, Vercel tự deploy lại.
+
+## Deploy lên Netlify
+
+1. Vào [netlify.com](https://www.netlify.com), đăng nhập bằng tài khoản GitHub.
+2. Nhấn **Add new site → Import an existing project**, chọn GitHub rồi chọn repo vừa push.
+3. Cài đặt:
+   - **Build command:** `npm run build`
+   - **Publish directory:** `dist`
+4. Nhấn **Deploy**. Không cần thêm biến môi trường nào.
+5. Sau này mỗi lần push code mới lên GitHub, Netlify tự deploy lại.
+
+## Lưu ý
+
+- Dữ liệu nhập trong app chỉ lưu trên trình duyệt / thiết bị đang dùng (`localStorage`).
+  Đổi trình duyệt, đổi máy, hoặc xóa dữ liệu web sẽ mất dữ liệu đã nhập.
+  Muốn dùng chung nhiều máy thì cần thêm backend / tài khoản — bản này chưa có.
