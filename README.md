@@ -12,6 +12,15 @@ bằng `localStorage` trên trình duyệt của người dùng.
    4 trạng thái (Có mặt, Vắng có phép, Vắng không phép, Đi muộn) và tổng kết số buổi vắng.
 4. **Sổ điểm**: theo lớp và học kỳ, điểm thường xuyên hệ số 1, giữa kỳ hệ số 2, cuối kỳ hệ số 3;
    tự tính điểm trung bình và xếp loại tham khảo (Giỏi / Khá / Trung bình / Yếu).
+   - **Nhập điểm hàng loạt**: nhập cả một cột điểm cho cả lớp trong một bảng rồi lưu một lần;
+     dán một cột điểm từ Excel / Sheets để tự điền xuống; gõ đúng tên cột cũ để nạp điểm lên sửa.
+   - **Dán nguyên bảng điểm** copy từ Excel / Google Sheets: tự khớp học sinh theo họ tên
+     (kể cả không dấu) hoặc mã, tự nhận cột GK / CK qua hàng tiêu đề, hiểu điểm viết dấu phẩy
+     (6,5 → 6.5), báo rõ tên nào không khớp, bỏ qua điểm trống; xem trước rồi mới áp dụng.
+   - **Xuất bảng điểm**: bảng tổng hợp theo lớp cho Học kỳ 1, Học kỳ 2 hoặc Cả năm
+     (ĐTB năm = (HK1 + 2×HK2) / 3) với các cột TX động, GK, CK, ĐTB và xếp loại, kèm thống kê
+     học lực cả lớp; xuất file CSV (định dạng Excel tiếng Việt), file Excel .xls, hoặc sao chép
+     để dán thẳng vào Google Sheets.
 5. **Giáo án**: trạng thái Chưa soạn → Đang soạn → Đã soạn → Đã dạy.
 6. **Công việc**: loại việc, hạn, mức ưu tiên, đánh dấu hoàn thành, lọc quá hạn.
 7. **Phòng máy** (phụ trách phòng Tin học): tổng quan phòng, sơ đồ máy tính (thêm lẻ hoặc hàng loạt

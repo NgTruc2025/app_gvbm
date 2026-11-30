@@ -67,6 +67,25 @@ export interface Store {
   addGrade: (g: Grade) => void
   updateGrade: (g: Grade) => void
   deleteGrade: (id: string) => void
+  /**
+   * Nhập điểm hàng loạt: mỗi mục khớp với điểm đã có cùng học sinh + lớp +
+   * học kỳ + loại + tên cột (so tên cột không phân biệt hoa thường) thì cập
+   * nhật điểm, chưa có thì thêm mới.
+   */
+  upsertGrades: (
+    list: { studentId: string; classId: string; semester: import('./types').Semester; type: import('./types').GradeType; score: number; label: string }[],
+  ) => void
+  /**
+   * Lưu một cột điểm cho cả lớp: điểm có giá trị thì thêm/cập nhật, ô trống
+   * thì xóa điểm cũ của cột đó (dùng khi nạp cột cũ lên sửa).
+   */
+  saveGradeColumn: (
+    classId: string,
+    semester: import('./types').Semester,
+    type: import('./types').GradeType,
+    label: string,
+    entries: { studentId: string; score: number | null }[],
+  ) => void
   saveAttendance: (classId: string, date: string, rows: Attendance[]) => void
   addLessonPlan: (p: LessonPlan) => void
   updateLessonPlan: (p: LessonPlan) => void
@@ -194,6 +213,43 @@ export function useStore(): Store {
     updateGrade: (g) =>
       patch((d) => ({ ...d, grades: d.grades.map((x) => (x.id === g.id ? g : x)) })),
     deleteGrade: (id) => patch((d) => ({ ...d, grades: d.grades.filter((x) => x.id !== id) })),
+    upsertGrades: (list) =>
+      patch((d) => {
+        let grades = [...d.grades]
+        for (const item of list) {
+          const label = item.label.trim()
+          const idx = grades.findIndex(
+            (g) =>
+              g.studentId === item.studentId &&
+              g.classId === item.classId &&
+              g.semester === item.semester &&
+              g.type === item.type &&
+              g.label.trim().toLowerCase() === label.toLowerCase(),
+          )
+          if (idx >= 0) grades[idx] = { ...grades[idx], score: item.score, label }
+          else grades.push({ id: uid(), ...item, label })
+        }
+        return { ...d, grades }
+      }),
+    saveGradeColumn: (classId, semester, type, label, entries) =>
+      patch((d) => {
+        const cleanLabel = label.trim()
+        const byStudent = new Map(entries.map((e) => [e.studentId, e.score]))
+        let grades = d.grades.filter(
+          (g) =>
+            !(
+              g.classId === classId &&
+              g.semester === semester &&
+              g.type === type &&
+              g.label.trim().toLowerCase() === cleanLabel.toLowerCase()
+            ),
+        )
+        for (const [studentId, score] of byStudent) {
+          if (score === null) continue
+          grades.push({ id: uid(), studentId, classId, semester, type, score, label: cleanLabel })
+        }
+        return { ...d, grades }
+      }),
     saveAttendance: (classId, date, rows) =>
       patch((d) => ({
         ...d,

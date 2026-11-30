@@ -90,6 +90,8 @@ th { background: #0f766e; color: #fff; }
 .qr-profile { text-align: center; }
 .qr-profile .qr-image { margin: 0 auto; }
 .task-done { text-decoration: line-through; color: var(--muted); }
+.score-input { max-width: 110px; }
+textarea { resize: vertical; min-height: 64px; }
 @media (max-width: 640px) {
   .app { padding: 12px; }
   .header h1 { font-size: 19px; }
