@@ -21,13 +21,25 @@ bằng `localStorage` trên trình duyệt của người dùng.
      (ĐTB năm = (HK1 + 2×HK2) / 3) với các cột TX động, GK, CK, ĐTB và xếp loại, kèm thống kê
      học lực cả lớp; xuất file CSV (định dạng Excel tiếng Việt), file Excel .xls, hoặc sao chép
      để dán thẳng vào Google Sheets.
-5. **Giáo án**: trạng thái Chưa soạn → Đang soạn → Đã soạn → Đã dạy.
-6. **Công việc**: loại việc, hạn, mức ưu tiên, đánh dấu hoàn thành, lọc quá hạn.
-7. **Phòng máy** (phụ trách phòng Tin học): tổng quan phòng, sơ đồ máy tính (thêm lẻ hoặc hàng loạt
+5. **Kiểm tra**: tạo bài kiểm tra theo lớp với học kỳ, loại điểm TX / GK / CK, ngày, thời lượng,
+   thang điểm và trạng thái (Sắp diễn ra / Đã kiểm tra / Đã chấm). Bài kiểm tra tự nối với cột
+   điểm cùng tên trong Sổ điểm để hiện số điểm đã nhập và điểm trung bình của cột. Giao bài tập
+   về nhà với nội dung, hạn nộp, gắn với bài học trong Giáo án, và bảng theo dõi nộp bài theo
+   từng học sinh (Đã nộp / Nộp muộn / Chưa đạt / Chưa nộp, điểm, ngày nộp, ghi chú) kèm thanh
+   tiến độ nộp bài của cả lớp.
+6. **Thống kê**: thống kê theo lớp cho HK1, HK2 hoặc cả năm — ĐTB lớp, cao nhất / thấp nhất,
+   tỉ lệ đạt, biểu đồ cột xếp loại học lực và phổ điểm, chuyên cần, số bài kiểm tra, tỉ lệ nộp
+   bài tập, học sinh dẫn đầu và học sinh cần quan tâm. Báo cáo tổng kết cuối kỳ theo từng học
+   sinh (ĐTB HK1 / HK2 / cả năm, xếp loại, số buổi vắng, bài tập đã nộp) với nhận xét tổng hợp
+   tự sinh từ số liệu thật; xuất được CSV, Excel .xls hoặc sao chép để dán vào Google Sheets.
+   Tổng quan cũng hiện thêm bài kiểm tra sắp tới và bài tập đang giao.
+7. **Giáo án**: trạng thái Chưa soạn → Đang soạn → Đã soạn → Đã dạy.
+8. **Công việc**: loại việc, hạn, mức ưu tiên, đánh dấu hoàn thành, lọc quá hạn.
+9. **Phòng máy** (phụ trách phòng Tin học): tổng quan phòng, sơ đồ máy tính (thêm lẻ hoặc hàng loạt
    Máy 01–40, đổi tình trạng nhanh, báo hỏng), phiếu sửa chữa (tự đồng bộ tình trạng máy),
    lịch đặt phòng (tự chặn trùng lịch cùng phòng/ngày/buổi/tiết), thiết bị & phần mềm
    (kèm ghi chú bản quyền), kiểm kê cuối kỳ theo phòng. Dữ liệu phòng máy bắt đầu trống.
-8. **Mã QR cho từng máy**: mỗi máy có một mã QR duy nhất, tự gán khi tạo máy mới; nút gán hàng
+10. **Mã QR cho từng máy**: mỗi máy có một mã QR duy nhất, tự gán khi tạo máy mới; nút gán hàng
    loạt cho các máy chưa có mã (không ghi đè mã đã có). Mục “Mã QR & Lịch sử” cho phép xem mã QR
    lớn của từng máy, tải ảnh PNG, in lưới nhãn dán cho cả phòng, quét QR bằng camera hoặc nhập
    mã / tên máy để tra cứu. Mở một máy sẽ thấy hồ sơ máy kèm dòng thời gian hoạt động (tạo máy,

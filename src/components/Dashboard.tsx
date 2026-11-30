@@ -8,9 +8,11 @@ interface Props {
   onGoTimetable: () => void
   onGoTasks: () => void
   onGoLab: () => void
+  onGoExams: () => void
+  onGoStats: () => void
 }
 
-export default function Dashboard({ data, classById, onGoTimetable, onGoTasks, onGoLab }: Props) {
+export default function Dashboard({ data, classById, onGoTimetable, onGoTasks, onGoLab, onGoExams, onGoStats }: Props) {
   const weekday = todayWeekday()
   const weekdayLabel = weekday === 8 ? 'Chủ nhật' : WEEKDAYS.find((w) => w.value === weekday)?.label ?? ''
   const todaysLessons = data.timetable
@@ -18,6 +20,14 @@ export default function Dashboard({ data, classById, onGoTimetable, onGoTasks, o
     .sort((a, b) => a.period - b.period)
 
   const today = todayISO()
+  const upcomingExams = data.exams
+    .filter((e) => e.status === 'sap-dien-ra')
+    .sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999'))
+    .slice(0, 5)
+  const activeHomework = data.homework
+    .filter((h) => !h.dueDate || h.dueDate >= today)
+    .sort((a, b) => (a.dueDate || '9999').localeCompare(b.dueDate || '9999'))
+    .slice(0, 5)
   const brokenMachines = data.labMachines.filter((m) => m.status === 'hong').length
   const machinesWithQr = data.labMachines.filter((m) => m.qrCode).length
   const machinesWithoutQr = data.labMachines.length - machinesWithQr
@@ -71,6 +81,59 @@ export default function Dashboard({ data, classById, onGoTimetable, onGoTasks, o
         <div style={{ marginTop: 12 }}>
           <button className="btn" type="button" onClick={onGoTimetable}>
             Xem lịch cả tuần →
+          </button>
+        </div>
+      </Card>
+
+      <Card>
+        <h2>Bài kiểm tra sắp tới & bài tập đang giao</h2>
+        {upcomingExams.length === 0 && activeHomework.length === 0 ? (
+          <EmptyState text="Chưa có bài kiểm tra sắp diễn ra hay bài tập đang giao. Thêm ở mục “Kiểm tra”." />
+        ) : (
+          <ul className="list">
+            {upcomingExams.map((e) => (
+              <li key={e.id}>
+                <span>
+                  📝 {e.title} — {classById.get(e.classId)?.name ?? '—'}
+                  <span className="muted">
+                    {' '}
+                    · {e.semester} · {e.type.toUpperCase()}
+                    {e.date ? ` · Ngày ${e.date}` : ''}
+                  </span>
+                </span>
+                <Badge tone={e.date && e.date < today ? 'red' : 'blue'}>
+                  {e.date && e.date < today ? 'Quá ngày' : 'Sắp diễn ra'}
+                </Badge>
+              </li>
+            ))}
+            {activeHomework.map((h) => {
+              const total = data.students.filter((s) => s.classId === h.classId).length
+              const done = data.homeworkSubmissions.filter(
+                (s) => s.homeworkId === h.id && (s.status === 'da-nop' || s.status === 'nop-muon'),
+              ).length
+              return (
+                <li key={h.id}>
+                  <span>
+                    📚 {h.title} — {classById.get(h.classId)?.name ?? '—'}
+                    <span className="muted">
+                      {' '}
+                      {h.dueDate ? `· Hạn nộp ${h.dueDate}` : '· Chưa đặt hạn nộp'}
+                    </span>
+                  </span>
+                  <Badge tone={total > 0 && done >= total ? 'green' : 'amber'}>
+                    Đã nộp {done}/{total}
+                  </Badge>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+        <div className="row-actions" style={{ marginTop: 12 }}>
+          <button className="btn" type="button" onClick={onGoExams}>
+            Mở mục Kiểm tra →
+          </button>
+          <button className="btn" type="button" onClick={onGoStats}>
+            Mở mục Thống kê →
           </button>
         </div>
       </Card>

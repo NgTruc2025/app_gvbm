@@ -3,6 +3,8 @@ export type AttendanceStatus = 'co-mat' | 'vang-co-phep' | 'vang-khong-phep' | '
 export type GradeType = 'tx' | 'gk' | 'ck'
 export type Semester = 'HK1' | 'HK2'
 export type LessonPlanStatus = 'chua-soan' | 'dang-soan' | 'da-soan' | 'da-day'
+export type ExamStatus = 'sap-dien-ra' | 'da-kiem-tra' | 'da-cham'
+export type HomeworkSubmissionStatus = 'da-nop' | 'nop-muon' | 'chua-dat' | 'chua-nop'
 export type Priority = 'thap' | 'trung-binh' | 'cao'
 export type LabMachineStatus = 'tot' | 'dang-dung' | 'hong' | 'dang-sua'
 export type LabRepairStatus = 'dang-mo' | 'dang-sua' | 'da-xong'
@@ -62,6 +64,40 @@ export interface LessonPlan {
   date: string // YYYY-MM-DD, có thể rỗng
   status: LessonPlanStatus
   content: string
+}
+
+/** Bài kiểm tra của một lớp. Nối với cột điểm cùng tên trong Sổ điểm (khớp theo tên bài = tên cột, cùng lớp + học kỳ + loại điểm). */
+export interface Exam {
+  id: string
+  classId: string
+  title: string
+  semester: Semester
+  type: GradeType
+  date: string // YYYY-MM-DD, có thể rỗng
+  durationMinutes: number // 0 = không ghi thời lượng
+  scale: number // thang điểm, mặc định 10
+  status: ExamStatus
+}
+
+/** Bài tập về nhà giao cho một lớp; có thể gắn với một bài trong Giáo án. */
+export interface Homework {
+  id: string
+  classId: string
+  title: string
+  content: string
+  lessonPlanId: string // rỗng = không gắn giáo án
+  dueDate: string // YYYY-MM-DD, có thể rỗng
+}
+
+/** Một dòng theo dõi nộp bài của một học sinh cho một bài tập. */
+export interface HomeworkSubmission {
+  id: string
+  homeworkId: string
+  studentId: string
+  status: HomeworkSubmissionStatus
+  score: number | null
+  submittedDate: string // YYYY-MM-DD, có thể rỗng
+  note: string
 }
 
 export interface TaskItem {
@@ -159,6 +195,9 @@ export interface AppData {
   grades: Grade[]
   attendance: Attendance[]
   lessonPlans: LessonPlan[]
+  exams: Exam[]
+  homework: Homework[]
+  homeworkSubmissions: HomeworkSubmission[]
   tasks: TaskItem[]
   labRooms: LabRoom[]
   labMachines: LabMachine[]
@@ -197,6 +236,19 @@ export const LESSON_PLAN_LABELS: Record<LessonPlanStatus, string> = {
   'dang-soan': 'Đang soạn',
   'da-soan': 'Đã soạn',
   'da-day': 'Đã dạy',
+}
+
+export const EXAM_LABELS: Record<ExamStatus, string> = {
+  'sap-dien-ra': 'Sắp diễn ra',
+  'da-kiem-tra': 'Đã kiểm tra',
+  'da-cham': 'Đã chấm',
+}
+
+export const HOMEWORK_SUBMISSION_LABELS: Record<HomeworkSubmissionStatus, string> = {
+  'da-nop': 'Đã nộp',
+  'nop-muon': 'Nộp muộn',
+  'chua-dat': 'Chưa đạt',
+  'chua-nop': 'Chưa nộp',
 }
 
 export const PRIORITY_LABELS: Record<Priority, string> = {

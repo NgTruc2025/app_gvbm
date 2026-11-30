@@ -12,7 +12,10 @@ import type {
   LabRoom,
   Attendance,
   ClassItem,
+  Exam,
   Grade,
+  Homework,
+  HomeworkSubmission,
   LessonPlan,
   Student,
   TaskItem,
@@ -34,6 +37,11 @@ function load(): AppData {
       grades: Array.isArray(parsed.grades) ? parsed.grades : [],
       attendance: Array.isArray(parsed.attendance) ? parsed.attendance : [],
       lessonPlans: Array.isArray(parsed.lessonPlans) ? parsed.lessonPlans : [],
+      exams: Array.isArray(parsed.exams) ? parsed.exams : [],
+      homework: Array.isArray(parsed.homework) ? parsed.homework : [],
+      homeworkSubmissions: Array.isArray(parsed.homeworkSubmissions)
+        ? parsed.homeworkSubmissions
+        : [],
       tasks: Array.isArray(parsed.tasks) ? parsed.tasks : [],
       labRooms: Array.isArray(parsed.labRooms) ? parsed.labRooms : [],
       // Migration: máy lưu trước khi có mã QR thì bổ sung trường qrCode rỗng.
@@ -90,6 +98,14 @@ export interface Store {
   addLessonPlan: (p: LessonPlan) => void
   updateLessonPlan: (p: LessonPlan) => void
   deleteLessonPlan: (id: string) => void
+  addExam: (e: Exam) => void
+  updateExam: (e: Exam) => void
+  deleteExam: (id: string) => void
+  addHomework: (h: Homework) => void
+  updateHomework: (h: Homework) => void
+  deleteHomework: (id: string) => void
+  /** Lưu toàn bộ bảng nộp bài của một bài tập (mỗi học sinh một dòng). */
+  saveHomeworkSubmissions: (homeworkId: string, rows: HomeworkSubmission[]) => void
   addTask: (t: TaskItem) => void
   updateTask: (t: TaskItem) => void
   deleteTask: (id: string) => void
@@ -185,15 +201,21 @@ export function useStore(): Store {
     updateClass: (c) =>
       patch((d) => ({ ...d, classes: d.classes.map((x) => (x.id === c.id ? c : x)) })),
     deleteClass: (id) =>
-      patch((d) => ({
-        ...d,
-        classes: d.classes.filter((x) => x.id !== id),
-        students: d.students.filter((x) => x.classId !== id),
-        timetable: d.timetable.filter((x) => x.classId !== id),
-        grades: d.grades.filter((x) => x.classId !== id),
-        attendance: d.attendance.filter((x) => x.classId !== id),
-        lessonPlans: d.lessonPlans.filter((x) => x.classId !== id),
-      })),
+      patch((d) => {
+        const homeworkIds = new Set(d.homework.filter((h) => h.classId === id).map((h) => h.id))
+        return {
+          ...d,
+          classes: d.classes.filter((x) => x.id !== id),
+          students: d.students.filter((x) => x.classId !== id),
+          timetable: d.timetable.filter((x) => x.classId !== id),
+          grades: d.grades.filter((x) => x.classId !== id),
+          attendance: d.attendance.filter((x) => x.classId !== id),
+          lessonPlans: d.lessonPlans.filter((x) => x.classId !== id),
+          exams: d.exams.filter((x) => x.classId !== id),
+          homework: d.homework.filter((x) => x.classId !== id),
+          homeworkSubmissions: d.homeworkSubmissions.filter((x) => !homeworkIds.has(x.homeworkId)),
+        }
+      }),
     addStudents: (list) => patch((d) => ({ ...d, students: [...d.students, ...list] })),
     updateStudent: (s) =>
       patch((d) => ({ ...d, students: d.students.map((x) => (x.id === s.id ? s : x)) })),
@@ -203,6 +225,7 @@ export function useStore(): Store {
         students: d.students.filter((x) => x.id !== id),
         grades: d.grades.filter((x) => x.studentId !== id),
         attendance: d.attendance.filter((x) => x.studentId !== id),
+        homeworkSubmissions: d.homeworkSubmissions.filter((x) => x.studentId !== id),
       })),
     addTimetableEntry: (e) => patch((d) => ({ ...d, timetable: [...d.timetable, e] })),
     updateTimetableEntry: (e) =>
@@ -262,7 +285,32 @@ export function useStore(): Store {
     updateLessonPlan: (p) =>
       patch((d) => ({ ...d, lessonPlans: d.lessonPlans.map((x) => (x.id === p.id ? p : x)) })),
     deleteLessonPlan: (id) =>
-      patch((d) => ({ ...d, lessonPlans: d.lessonPlans.filter((x) => x.id !== id) })),
+      patch((d) => ({
+        ...d,
+        lessonPlans: d.lessonPlans.filter((x) => x.id !== id),
+        homework: d.homework.map((h) => (h.lessonPlanId === id ? { ...h, lessonPlanId: '' } : h)),
+      })),
+    addExam: (e) => patch((d) => ({ ...d, exams: [...d.exams, e] })),
+    updateExam: (e) =>
+      patch((d) => ({ ...d, exams: d.exams.map((x) => (x.id === e.id ? e : x)) })),
+    deleteExam: (id) => patch((d) => ({ ...d, exams: d.exams.filter((x) => x.id !== id) })),
+    addHomework: (h) => patch((d) => ({ ...d, homework: [...d.homework, h] })),
+    updateHomework: (h) =>
+      patch((d) => ({ ...d, homework: d.homework.map((x) => (x.id === h.id ? h : x)) })),
+    deleteHomework: (id) =>
+      patch((d) => ({
+        ...d,
+        homework: d.homework.filter((x) => x.id !== id),
+        homeworkSubmissions: d.homeworkSubmissions.filter((x) => x.homeworkId !== id),
+      })),
+    saveHomeworkSubmissions: (homeworkId, rows) =>
+      patch((d) => ({
+        ...d,
+        homeworkSubmissions: [
+          ...d.homeworkSubmissions.filter((x) => x.homeworkId !== homeworkId),
+          ...rows,
+        ],
+      })),
     addTask: (t) => patch((d) => ({ ...d, tasks: [...d.tasks, t] })),
     updateTask: (t) =>
       patch((d) => ({ ...d, tasks: d.tasks.map((x) => (x.id === t.id ? t : x)) })),

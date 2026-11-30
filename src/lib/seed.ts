@@ -56,6 +56,9 @@ export function seedData(): AppData {
     grades: [],
     attendance: [],
     lessonPlans: [],
+    exams: [],
+    homework: [],
+    homeworkSubmissions: [],
     tasks: [],
     // Phòng máy bắt đầu trống: giáo viên tự tạo phòng và máy của mình.
     labRooms: [],
