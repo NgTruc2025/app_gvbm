@@ -6,8 +6,9 @@ import Classes from './components/Classes'
 import Gradebook from './components/Gradebook'
 import LessonPlans from './components/LessonPlans'
 import Tasks from './components/Tasks'
+import LabManagement from './components/LabManagement'
 
-type Tab = 'tong-quan' | 'lich-day' | 'lop-hoc' | 'so-diem' | 'giao-an' | 'cong-viec'
+type Tab = 'tong-quan' | 'lich-day' | 'lop-hoc' | 'so-diem' | 'giao-an' | 'cong-viec' | 'phong-may'
 
 const TABS: { id: Tab; label: string }[] = [
   { id: 'tong-quan', label: 'Tổng quan' },
@@ -16,6 +17,7 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'so-diem', label: 'Sổ điểm' },
   { id: 'giao-an', label: 'Giáo án' },
   { id: 'cong-viec', label: 'Công việc' },
+  { id: 'phong-may', label: 'Phòng máy' },
 ]
 
 export default function App() {
@@ -36,7 +38,7 @@ export default function App() {
           className="btn"
           type="button"
           onClick={() => {
-            if (window.confirm('Đặt lại toàn bộ dữ liệu về thời khóa biểu mẫu ban đầu? Học sinh, điểm, giáo án và công việc đã nhập sẽ bị xóa.')) {
+            if (window.confirm('Đặt lại toàn bộ dữ liệu về thời khóa biểu mẫu ban đầu? Học sinh, điểm, giáo án, công việc và phòng máy đã nhập sẽ bị xóa.')) {
               store.resetAll()
             }
           }}
@@ -60,13 +62,14 @@ export default function App() {
 
       <main>
         {tab === 'tong-quan' && (
-          <Dashboard data={data} classById={classById} onGoTimetable={() => setTab('lich-day')} onGoTasks={() => setTab('cong-viec')} />
+          <Dashboard data={data} classById={classById} onGoTimetable={() => setTab('lich-day')} onGoTasks={() => setTab('cong-viec')} onGoLab={() => setTab('phong-may')} />
         )}
         {tab === 'lich-day' && <Timetable data={data} store={store} classById={classById} />}
         {tab === 'lop-hoc' && <Classes data={data} store={store} />}
         {tab === 'so-diem' && <Gradebook data={data} store={store} />}
         {tab === 'giao-an' && <LessonPlans data={data} store={store} />}
         {tab === 'cong-viec' && <Tasks data={data} store={store} />}
+        {tab === 'phong-may' && <LabManagement data={data} store={store} />}
       </main>
 
       <footer className="footer">

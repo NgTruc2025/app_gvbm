@@ -7,9 +7,10 @@ interface Props {
   classById: Map<string, ClassItem>
   onGoTimetable: () => void
   onGoTasks: () => void
+  onGoLab: () => void
 }
 
-export default function Dashboard({ data, classById, onGoTimetable, onGoTasks }: Props) {
+export default function Dashboard({ data, classById, onGoTimetable, onGoTasks, onGoLab }: Props) {
   const weekday = todayWeekday()
   const weekdayLabel = weekday === 8 ? 'Chủ nhật' : WEEKDAYS.find((w) => w.value === weekday)?.label ?? ''
   const todaysLessons = data.timetable
@@ -17,6 +18,10 @@ export default function Dashboard({ data, classById, onGoTimetable, onGoTasks }:
     .sort((a, b) => a.period - b.period)
 
   const today = todayISO()
+  const brokenMachines = data.labMachines.filter((m) => m.status === 'hong').length
+  const openLabRepairs = data.labRepairs.filter((r) => r.status !== 'da-xong').length
+  const roomById = new Map(data.labRooms.map((r) => [r.id, r]))
+  const todaysLabBookings = data.labBookings.filter((b) => b.date === today)
   const openTasks = data.tasks.filter((t) => !t.done)
   const overdue = openTasks.filter((t) => t.dueDate && t.dueDate < today)
   const dueSoon = openTasks.filter((t) => {
@@ -64,6 +69,43 @@ export default function Dashboard({ data, classById, onGoTimetable, onGoTasks }:
         <div style={{ marginTop: 12 }}>
           <button className="btn" type="button" onClick={onGoTimetable}>
             Xem lịch cả tuần →
+          </button>
+        </div>
+      </Card>
+
+      <Card>
+        <h2>Phòng máy hôm nay</h2>
+        {data.labRooms.length === 0 ? (
+          <EmptyState text="Chưa có phòng máy nào. Sang mục “Phòng máy” để tạo phòng và máy." />
+        ) : (
+          <ul className="list">
+            <li>
+              <span>Máy hỏng</span>
+              <Badge tone={brokenMachines > 0 ? 'red' : 'green'}>{brokenMachines} máy</Badge>
+            </li>
+            <li>
+              <span>Phiếu sửa đang mở</span>
+              <Badge tone={openLabRepairs > 0 ? 'amber' : 'green'}>{openLabRepairs} phiếu</Badge>
+            </li>
+            <li>
+              <span>Lượt dùng phòng hôm nay</span>
+              <Badge tone="blue">{todaysLabBookings.length} lượt</Badge>
+            </li>
+            {todaysLabBookings.map((b) => (
+              <li key={b.id}>
+                <span>
+                  {roomById.get(b.roomId)?.name ?? '—'} · Buổi {b.session === 'sang' ? 'sáng' : 'chiều'}
+                  {b.period ? ` · Tiết ${b.period}` : ' · Cả buổi'}
+                  {b.className ? ` · Lớp ${b.className}` : ''}
+                </span>
+                <span className="muted">{b.borrower || '—'}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+        <div style={{ marginTop: 12 }}>
+          <button className="btn" type="button" onClick={onGoLab}>
+            Mở mục Phòng máy →
           </button>
         </div>
       </Card>

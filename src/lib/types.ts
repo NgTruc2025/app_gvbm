@@ -4,6 +4,10 @@ export type GradeType = 'tx' | 'gk' | 'ck'
 export type Semester = 'HK1' | 'HK2'
 export type LessonPlanStatus = 'chua-soan' | 'dang-soan' | 'da-soan' | 'da-day'
 export type Priority = 'thap' | 'trung-binh' | 'cao'
+export type LabMachineStatus = 'tot' | 'dang-dung' | 'hong' | 'dang-sua'
+export type LabRepairStatus = 'dang-mo' | 'dang-sua' | 'da-xong'
+export type LabEquipmentKind = 'thiet-bi' | 'phan-mem'
+export type LabEquipmentStatus = 'tot' | 'hong' | 'dang-sua' | 'can-xu-ly'
 
 export interface ClassItem {
   id: string
@@ -69,6 +73,61 @@ export interface TaskItem {
   done: boolean
 }
 
+export interface LabRoom {
+  id: string
+  name: string
+  location: string
+  capacity: number
+  note: string
+}
+
+export interface LabMachine {
+  id: string
+  roomId: string
+  name: string
+  config: string
+  status: LabMachineStatus
+}
+
+export interface LabRepair {
+  id: string
+  /** id máy hoặc thiết bị; rỗng khi báo hỏng chung */
+  targetId: string
+  targetKind: 'may' | 'thiet-bi' | 'khac'
+  targetLabel: string
+  reportDate: string // YYYY-MM-DD
+  reporter: string
+  handler: string
+  cost: number // VNĐ
+  doneDate: string // YYYY-MM-DD, có thể rỗng
+  solution: string
+  status: LabRepairStatus
+}
+
+export interface LabBooking {
+  id: string
+  roomId: string
+  date: string // YYYY-MM-DD
+  session: Session
+  /** 0 = cả buổi, 1–12 = tiết cụ thể */
+  period: number
+  className: string
+  borrower: string
+  note: string
+}
+
+export interface LabEquipment {
+  id: string
+  roomId: string
+  name: string
+  kind: LabEquipmentKind
+  quantity: number
+  yearBought: string
+  licenseNote: string
+  status: LabEquipmentStatus
+  note: string
+}
+
 export interface AppData {
   classes: ClassItem[]
   students: Student[]
@@ -77,6 +136,11 @@ export interface AppData {
   attendance: Attendance[]
   lessonPlans: LessonPlan[]
   tasks: TaskItem[]
+  labRooms: LabRoom[]
+  labMachines: LabMachine[]
+  labRepairs: LabRepair[]
+  labBookings: LabBooking[]
+  labEquipment: LabEquipment[]
 }
 
 export const WEEKDAYS: { value: number; label: string }[] = [
@@ -114,6 +178,30 @@ export const PRIORITY_LABELS: Record<Priority, string> = {
   thap: 'Thấp',
   'trung-binh': 'Trung bình',
   cao: 'Cao',
+}
+
+export const LAB_MACHINE_LABELS: Record<LabMachineStatus, string> = {
+  tot: 'Tốt',
+  'dang-dung': 'Đang dùng',
+  hong: 'Hỏng',
+  'dang-sua': 'Đang sửa',
+}
+
+export const LAB_REPAIR_LABELS: Record<LabRepairStatus, string> = {
+  'dang-mo': 'Đang mở',
+  'dang-sua': 'Đang sửa',
+  'da-xong': 'Đã xong',
+}
+
+export const LAB_EQUIPMENT_LABELS: Record<LabEquipmentStatus, string> = {
+  tot: 'Tốt',
+  hong: 'Hỏng',
+  'dang-sua': 'Đang sửa',
+  'can-xu-ly': 'Cần xử lý',
+}
+
+export function formatVND(n: number): string {
+  return `${n.toLocaleString('vi-VN')} đ`
 }
 
 export function uid(): string {

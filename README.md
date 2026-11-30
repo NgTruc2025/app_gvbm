@@ -14,6 +14,10 @@ bằng `localStorage` trên trình duyệt của người dùng.
    tự tính điểm trung bình và xếp loại tham khảo (Giỏi / Khá / Trung bình / Yếu).
 5. **Giáo án**: trạng thái Chưa soạn → Đang soạn → Đã soạn → Đã dạy.
 6. **Công việc**: loại việc, hạn, mức ưu tiên, đánh dấu hoàn thành, lọc quá hạn.
+7. **Phòng máy** (phụ trách phòng Tin học): tổng quan phòng, sơ đồ máy tính (thêm lẻ hoặc hàng loạt
+   Máy 01–40, đổi tình trạng nhanh, báo hỏng), phiếu sửa chữa (tự đồng bộ tình trạng máy),
+   lịch đặt phòng (tự chặn trùng lịch cùng phòng/ngày/buổi/tiết), thiết bị & phần mềm
+   (kèm ghi chú bản quyền), kiểm kê cuối kỳ theo phòng. Dữ liệu phòng máy bắt đầu trống.
 
 ## Dữ liệu mẫu có sẵn
 
