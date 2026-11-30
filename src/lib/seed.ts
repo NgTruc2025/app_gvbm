@@ -56,6 +56,7 @@ export function seedData(): AppData {
     grades: [],
     attendance: [],
     lessonPlans: [],
+    lessonPlanAttachments: [],
     exams: [],
     homework: [],
     homeworkSubmissions: [],

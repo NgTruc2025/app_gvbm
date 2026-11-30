@@ -99,6 +99,19 @@ th { background: #0f766e; color: #fff; }
 .bar-fill { height: 100%; background: var(--primary); border-radius: 999px; }
 .bar-value { flex: none; width: 28px; text-align: right; font-weight: 700; font-size: 13px; }
 .score-input { max-width: 110px; }
+.plan-item { align-items: flex-start; }
+.plan-main { flex: 1; min-width: 240px; }
+.attachments { margin-top: 10px; border-top: 1px dashed var(--border); padding-top: 8px; }
+.attachments-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+.file-input-hidden { display: none; }
+.attachment-list { list-style: none; margin: 0; padding: 0; }
+.attachment-list li { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.attachment-list li:last-child { border-bottom: none; }
+.upload-error { color: var(--red-text); background: var(--red-bg); border-radius: 8px; padding: 8px 12px; font-size: 14px; }
+.file-viewer-wrap { margin-top: 10px; border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; background: #f8fafc; }
+.file-viewer-head { justify-content: space-between; margin-bottom: 8px; }
+.file-viewer { width: 100%; height: 480px; border: 1px solid var(--border); border-radius: 8px; background: #fff; }
+.file-viewer-image { max-width: 100%; border: 1px solid var(--border); border-radius: 8px; background: #fff; }
 textarea { resize: vertical; min-height: 64px; }
 @media (max-width: 640px) {
   .app { padding: 12px; }

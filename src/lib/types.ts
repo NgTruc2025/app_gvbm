@@ -66,6 +66,21 @@ export interface LessonPlan {
   content: string
 }
 
+/**
+ * Tệp đính kèm của một bài dạy trong Giáo án. Nội dung tệp lưu dạng data URL
+ * (base64) cùng dữ liệu app trong localStorage, tối đa 15 MB/tệp.
+ */
+export interface LessonPlanAttachment {
+  id: string
+  lessonPlanId: string
+  name: string
+  mime: string
+  size: number // byte
+  dataUrl: string
+  /** Thời điểm tải lên, ISO datetime. */
+  uploadedAt: string
+}
+
 /** Bài kiểm tra của một lớp. Nối với cột điểm cùng tên trong Sổ điểm (khớp theo tên bài = tên cột, cùng lớp + học kỳ + loại điểm). */
 export interface Exam {
   id: string
@@ -195,6 +210,7 @@ export interface AppData {
   grades: Grade[]
   attendance: Attendance[]
   lessonPlans: LessonPlan[]
+  lessonPlanAttachments: LessonPlanAttachment[]
   exams: Exam[]
   homework: Homework[]
   homeworkSubmissions: HomeworkSubmission[]

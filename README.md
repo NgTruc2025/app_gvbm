@@ -33,7 +33,11 @@ bằng `localStorage` trên trình duyệt của người dùng.
    sinh (ĐTB HK1 / HK2 / cả năm, xếp loại, số buổi vắng, bài tập đã nộp) với nhận xét tổng hợp
    tự sinh từ số liệu thật; xuất được CSV, Excel .xls hoặc sao chép để dán vào Google Sheets.
    Tổng quan cũng hiện thêm bài kiểm tra sắp tới và bài tập đang giao.
-7. **Giáo án**: trạng thái Chưa soạn → Đang soạn → Đã soạn → Đã dạy.
+7. **Giáo án**: trạng thái Chưa soạn → Đang soạn → Đã soạn → Đã dạy. Mỗi bài dạy đính
+   kèm được nhiều tệp (PDF, Word, PowerPoint, Excel, ảnh… tối đa 15 MB/tệp) qua nút
+   “Tải tệp lên” trên thẻ bài dạy; tệp lưu trong trình duyệt cùng dữ liệu app (localStorage,
+   thường tối đa khoảng 5 MB cho cả app) nên hãy ưu tiên tệp nhỏ. PDF và ảnh xem trực tiếp
+   trong app, các định dạng khác tải xuống để mở. Xóa bài dạy cũng xóa luôn các tệp đính kèm.
 8. **Công việc**: loại việc, hạn, mức ưu tiên, đánh dấu hoàn thành, lọc quá hạn.
 9. **Phòng máy** (phụ trách phòng Tin học): tổng quan phòng, sơ đồ máy tính (thêm lẻ hoặc hàng loạt
    Máy 01–40, đổi tình trạng nhanh, báo hỏng), phiếu sửa chữa (tự đồng bộ tình trạng máy),

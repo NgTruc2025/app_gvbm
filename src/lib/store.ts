@@ -17,6 +17,7 @@ import type {
   Homework,
   HomeworkSubmission,
   LessonPlan,
+  LessonPlanAttachment,
   Student,
   TaskItem,
   TimetableEntry,
@@ -37,6 +38,9 @@ function load(): AppData {
       grades: Array.isArray(parsed.grades) ? parsed.grades : [],
       attendance: Array.isArray(parsed.attendance) ? parsed.attendance : [],
       lessonPlans: Array.isArray(parsed.lessonPlans) ? parsed.lessonPlans : [],
+      lessonPlanAttachments: Array.isArray(parsed.lessonPlanAttachments)
+        ? parsed.lessonPlanAttachments
+        : [],
       exams: Array.isArray(parsed.exams) ? parsed.exams : [],
       homework: Array.isArray(parsed.homework) ? parsed.homework : [],
       homeworkSubmissions: Array.isArray(parsed.homeworkSubmissions)
@@ -98,6 +102,9 @@ export interface Store {
   addLessonPlan: (p: LessonPlan) => void
   updateLessonPlan: (p: LessonPlan) => void
   deleteLessonPlan: (id: string) => void
+  /** Đính kèm tệp vào một bài dạy (tối đa 15 MB/tệp). */
+  addLessonPlanAttachments: (list: LessonPlanAttachment[]) => void
+  deleteLessonPlanAttachment: (id: string) => void
   addExam: (e: Exam) => void
   updateExam: (e: Exam) => void
   deleteExam: (id: string) => void
@@ -203,6 +210,7 @@ export function useStore(): Store {
     deleteClass: (id) =>
       patch((d) => {
         const homeworkIds = new Set(d.homework.filter((h) => h.classId === id).map((h) => h.id))
+        const planIds = new Set(d.lessonPlans.filter((p) => p.classId === id).map((p) => p.id))
         return {
           ...d,
           classes: d.classes.filter((x) => x.id !== id),
@@ -211,6 +219,9 @@ export function useStore(): Store {
           grades: d.grades.filter((x) => x.classId !== id),
           attendance: d.attendance.filter((x) => x.classId !== id),
           lessonPlans: d.lessonPlans.filter((x) => x.classId !== id),
+          lessonPlanAttachments: d.lessonPlanAttachments.filter(
+            (x) => !planIds.has(x.lessonPlanId),
+          ),
           exams: d.exams.filter((x) => x.classId !== id),
           homework: d.homework.filter((x) => x.classId !== id),
           homeworkSubmissions: d.homeworkSubmissions.filter((x) => !homeworkIds.has(x.homeworkId)),
@@ -288,7 +299,16 @@ export function useStore(): Store {
       patch((d) => ({
         ...d,
         lessonPlans: d.lessonPlans.filter((x) => x.id !== id),
+        // Xóa bài dạy cũng xóa luôn các tệp đính kèm của bài đó.
+        lessonPlanAttachments: d.lessonPlanAttachments.filter((x) => x.lessonPlanId !== id),
         homework: d.homework.map((h) => (h.lessonPlanId === id ? { ...h, lessonPlanId: '' } : h)),
+      })),
+    addLessonPlanAttachments: (list) =>
+      patch((d) => ({ ...d, lessonPlanAttachments: [...d.lessonPlanAttachments, ...list] })),
+    deleteLessonPlanAttachment: (id) =>
+      patch((d) => ({
+        ...d,
+        lessonPlanAttachments: d.lessonPlanAttachments.filter((x) => x.id !== id),
       })),
     addExam: (e) => patch((d) => ({ ...d, exams: [...d.exams, e] })),
     updateExam: (e) =>
