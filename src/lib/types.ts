@@ -87,6 +87,30 @@ export interface LabMachine {
   name: string
   config: string
   status: LabMachineStatus
+  /** Mã QR duy nhất của máy, ví dụ "MAY-A1B2C3". Rỗng với máy cũ chưa được gán mã. */
+  qrCode: string
+}
+
+export type LabMachineActivityKind =
+  | 'tao-may'
+  | 'gan-qr'
+  | 'doi-trang-thai'
+  | 'bao-hong'
+  | 'sua-xong'
+  | 'quet-qr'
+  | 'kiem-tra'
+  | 've-sinh'
+  | 'cai-dat'
+  | 'su-dung'
+  | 'khac'
+
+export interface LabMachineActivity {
+  id: string
+  machineId: string
+  kind: LabMachineActivityKind
+  note: string
+  /** Thời điểm ghi, ISO datetime. */
+  createdAt: string
 }
 
 export interface LabRepair {
@@ -138,6 +162,7 @@ export interface AppData {
   tasks: TaskItem[]
   labRooms: LabRoom[]
   labMachines: LabMachine[]
+  labActivities: LabMachineActivity[]
   labRepairs: LabRepair[]
   labBookings: LabBooking[]
   labEquipment: LabEquipment[]
@@ -187,6 +212,20 @@ export const LAB_MACHINE_LABELS: Record<LabMachineStatus, string> = {
   'dang-sua': 'Đang sửa',
 }
 
+export const LAB_ACTIVITY_LABELS: Record<LabMachineActivityKind, string> = {
+  'tao-may': 'Tạo máy',
+  'gan-qr': 'Gán mã QR',
+  'doi-trang-thai': 'Đổi trạng thái',
+  'bao-hong': 'Báo hỏng',
+  'sua-xong': 'Sửa xong',
+  'quet-qr': 'Quét mã QR',
+  'kiem-tra': 'Kiểm tra',
+  've-sinh': 'Vệ sinh',
+  'cai-dat': 'Cài đặt',
+  'su-dung': 'Sử dụng',
+  khac: 'Khác',
+}
+
 export const LAB_REPAIR_LABELS: Record<LabRepairStatus, string> = {
   'dang-mo': 'Đang mở',
   'dang-sua': 'Đang sửa',
@@ -206,6 +245,41 @@ export function formatVND(n: number): string {
 
 export function uid(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 9)}`
+}
+
+/** Mã QR duy nhất cho một máy, dạng "MAY-XXXXXX", không trùng với các mã đã có. */
+export function makeQrCode(existing: string[]): string {
+  const taken = new Set(existing)
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+  for (let attempt = 0; attempt < 100; attempt++) {
+    let code = 'MAY-'
+    for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)]
+    if (!taken.has(code)) return code
+  }
+  return `MAY-${Date.now().toString(36).toUpperCase()}`
+}
+
+/** Nội dung mã QR in trên nhãn: quét ra mã này để tra cứu máy trong app. */
+export function qrPayload(qrCode: string): string {
+  return `GVBM-QR:${qrCode}`
+}
+
+/** Trích mã QR từ nội dung quét được (chấp nhận cả "GVBM-QR:MAY-XXXXXX" lẫn mã trần). */
+export function parseQrPayload(text: string): string | null {
+  const t = text.trim().toUpperCase()
+  const m = t.match(/MAY-[A-Z0-9]{4,}/)
+  return m ? m[0] : null
+}
+
+/** Định dạng ISO datetime sang "dd/mm/yyyy hh:mm". */
+export function formatDateTime(iso: string): string {
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return iso
+  const dd = String(d.getDate()).padStart(2, '0')
+  const mm = String(d.getMonth() + 1).padStart(2, '0')
+  const hh = String(d.getHours()).padStart(2, '0')
+  const min = String(d.getMinutes()).padStart(2, '0')
+  return `${dd}/${mm}/${d.getFullYear()} ${hh}:${min}`
 }
 
 export function todayISO(): string {

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type {
   AppData,
   LabBooking,
@@ -14,10 +14,15 @@ import {
   LAB_MACHINE_LABELS,
   LAB_REPAIR_LABELS,
   formatVND,
+  parseQrPayload,
+  qrPayload,
   todayISO,
   uid,
 } from '../lib/types'
 import type { Store } from '../lib/store'
+import { printQrLabels, qrDataUrl } from '../lib/qr'
+import QrCodeImage from './QrCodeImage'
+import MachineProfile from './MachineProfile'
 import { Badge, Card, EmptyState, Stat } from './ui'
 
 interface Props {
@@ -25,16 +30,21 @@ interface Props {
   store: Store
 }
 
-type SubTab = 'tong-quan' | 'may-tinh' | 'sua-chua' | 'lich-su-dung' | 'thiet-bi' | 'kiem-ke'
+type SubTab = 'tong-quan' | 'may-tinh' | 'ma-qr' | 'sua-chua' | 'lich-su-dung' | 'thiet-bi' | 'kiem-ke'
 
 const SUB_TABS: { id: SubTab; label: string }[] = [
   { id: 'tong-quan', label: 'Tổng quan & Phòng' },
   { id: 'may-tinh', label: 'Máy tính' },
+  { id: 'ma-qr', label: 'Mã QR & Lịch sử' },
   { id: 'sua-chua', label: 'Sửa chữa' },
   { id: 'lich-su-dung', label: 'Lịch sử dụng' },
   { id: 'thiet-bi', label: 'Thiết bị & Phần mềm' },
   { id: 'kiem-ke', label: 'Kiểm kê' },
 ]
+
+interface BarcodeDetectorLike {
+  detect(source: HTMLVideoElement): Promise<{ rawValue: string }[]>
+}
 
 function machineTone(s: LabMachineStatus): 'green' | 'blue' | 'red' | 'amber' {
   return s === 'tot' ? 'green' : s === 'dang-dung' ? 'blue' : s === 'hong' ? 'red' : 'amber'
@@ -55,6 +65,115 @@ export default function LabManagement({ data, store }: Props) {
   const broken = data.labMachines.filter((m) => m.status === 'hong')
   const repairing = data.labMachines.filter((m) => m.status === 'dang-sua')
   const openRepairs = data.labRepairs.filter((r) => r.status !== 'da-xong')
+  const machinesWithQr = data.labMachines.filter((m) => m.qrCode)
+  const machinesWithoutQr = data.labMachines.filter((m) => !m.qrCode)
+
+  // --- Mã QR: hồ sơ máy đang mở, tra cứu, quét camera, in nhãn ---
+  const [selectedMachineId, setSelectedMachineId] = useState('')
+  const [qrRoomFilter, setQrRoomFilter] = useState('all')
+  const [lookupInput, setLookupInput] = useState('')
+  const [lookupMessage, setLookupMessage] = useState('')
+  const [scanning, setScanning] = useState(false)
+  const [scanMessage, setScanMessage] = useState('')
+  const [printingLabels, setPrintingLabels] = useState(false)
+  const videoRef = useRef<HTMLVideoElement>(null)
+  const streamRef = useRef<MediaStream | null>(null)
+  const scanRafRef = useRef(0)
+
+  const selectedMachine = data.labMachines.find((m) => m.id === selectedMachineId)
+
+  function openMachineProfile(machineId: string) {
+    setSelectedMachineId(machineId)
+    setSub('ma-qr')
+  }
+
+  function lookupMachine(raw: string): boolean {
+    const code = parseQrPayload(raw)
+    const found =
+      (code ? data.labMachines.find((m) => m.qrCode === code) : undefined) ??
+      data.labMachines.find((m) => m.name.toLowerCase() === raw.trim().toLowerCase())
+    if (!found) {
+      setLookupMessage(`Không tìm thấy máy với mã “${raw.trim()}”. Thử nhập tên máy (VD: Máy 03) hoặc mã QR (VD: MAY-ABC123).`)
+      return false
+    }
+    store.logQrScan(found.id)
+    setLookupMessage('')
+    setLookupInput('')
+    openMachineProfile(found.id)
+    return true
+  }
+
+  function stopScan() {
+    cancelAnimationFrame(scanRafRef.current)
+    streamRef.current?.getTracks().forEach((t) => t.stop())
+    streamRef.current = null
+    setScanning(false)
+  }
+
+  useEffect(() => stopScan, [])
+
+  async function startScan() {
+    const Detector = (window as unknown as { BarcodeDetector?: new (opts: { formats: string[] }) => BarcodeDetectorLike }).BarcodeDetector
+    if (!Detector) {
+      setScanMessage('Trình duyệt này không hỗ trợ quét QR bằng camera. Hãy nhập mã QR hoặc tên máy ở ô tra cứu bên dưới.')
+      return
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
+      streamRef.current = stream
+      setScanning(true)
+      setScanMessage('Đang quét… đưa mã QR dán trên máy vào khung hình.')
+      const video = videoRef.current
+      if (!video) return
+      video.srcObject = stream
+      await video.play()
+      const detector = new Detector({ formats: ['qr_code'] })
+      const tick = async () => {
+        if (!streamRef.current) return
+        try {
+          const codes = await detector.detect(video)
+          if (codes.length > 0 && codes[0].rawValue) {
+            const raw = codes[0].rawValue
+            stopScan()
+            lookupMachine(raw)
+            return
+          }
+        } catch {
+          // Khung hình chưa đọc được mã: tiếp tục quét khung sau.
+        }
+        scanRafRef.current = requestAnimationFrame(tick)
+      }
+      scanRafRef.current = requestAnimationFrame(tick)
+    } catch {
+      setScanMessage('Không mở được camera. Hãy kiểm tra quyền camera của trình duyệt, hoặc nhập mã QR thủ công ở dưới.')
+      setScanning(false)
+    }
+  }
+
+  async function printRoomLabels() {
+    const roomMachines = data.labMachines.filter(
+      (m) => m.qrCode && (qrRoomFilter === 'all' || m.roomId === qrRoomFilter),
+    )
+    if (roomMachines.length === 0) {
+      setLookupMessage('Không có máy nào có mã QR trong phòng đã chọn để in nhãn.')
+      return
+    }
+    setPrintingLabels(true)
+    try {
+      const labels = await Promise.all(
+        roomMachines.map(async (m) => ({
+          machineName: m.name,
+          roomName: roomName(m.roomId),
+          qrCode: m.qrCode,
+          dataUrl: await qrDataUrl(qrPayload(m.qrCode), 512),
+        })),
+      )
+      const roomLabel = qrRoomFilter === 'all' ? 'Tất cả các phòng' : roomName(qrRoomFilter)
+      printQrLabels(roomLabel, labels)
+    } finally {
+      setPrintingLabels(false)
+    }
+  }
   const totalRepairCost = data.labRepairs.reduce((s, r) => s + (r.cost || 0), 0)
   const upcomingBookings = [...data.labBookings]
     .filter((b) => b.date >= today)
@@ -101,7 +220,7 @@ export default function LabManagement({ data, store }: Props) {
   function addMachine() {
     if (!machineRoom || !machineName.trim()) return
     store.addLabMachines([
-      { id: uid(), roomId: machineRoom, name: machineName.trim(), config: machineConfig.trim(), status: 'tot' },
+      { id: uid(), roomId: machineRoom, name: machineName.trim(), config: machineConfig.trim(), status: 'tot', qrCode: '' },
     ])
     setMachineName('')
     setMachineConfig('')
@@ -119,6 +238,7 @@ export default function LabManagement({ data, store }: Props) {
         name: `Máy ${String(n).padStart(2, '0')}`,
         config: machineConfig.trim(),
         status: 'tot' as const,
+        qrCode: '',
       }
     })
     store.addLabMachines(list)
@@ -278,6 +398,7 @@ export default function LabManagement({ data, store }: Props) {
           <div className="grid grid-4">
             <Stat label="Phòng máy" value={String(data.labRooms.length)} sub="phòng đang quản lý" />
             <Stat label="Máy tính" value={String(data.labMachines.length)} sub={`${broken.length} hỏng · ${repairing.length} đang sửa`} />
+            <Stat label="Máy đã có mã QR" value={`${machinesWithQr.length}/${data.labMachines.length}`} sub={`${machinesWithoutQr.length} máy chưa có mã QR`} />
             <Stat label="Phiếu sửa đang mở" value={String(openRepairs.length)} sub={`tổng chi phí sửa ${formatVND(totalRepairCost)}`} />
             <Stat label="Lượt dùng phòng sắp tới" value={String(upcomingBookings.length)} sub="từ hôm nay trở đi" />
           </div>
@@ -401,7 +522,18 @@ export default function LabManagement({ data, store }: Props) {
                 <button className="btn" type="button" onClick={addMachinesBulk}>Thêm hàng loạt (Máy 01–…)</button>
               </div>
             </div>
-            <p className="muted">Thêm hàng loạt tạo các máy “Máy 01”, “Máy 02”… theo số thứ tự, cùng cấu hình đã nhập ở trên.</p>
+            <p className="muted">Thêm hàng loạt tạo các máy “Máy 01”, “Máy 02”… theo số thứ tự, cùng cấu hình đã nhập ở trên. Máy mới tự được gán mã QR duy nhất.</p>
+            <div className="row-actions">
+              <button
+                className="btn"
+                type="button"
+                disabled={machinesWithoutQr.length === 0}
+                onClick={() => store.assignQrCodes()}
+              >
+                Gán mã QR cho {machinesWithoutQr.length} máy chưa có mã
+              </button>
+              <span className="muted">Không ghi đè mã QR của máy đã có mã.</span>
+            </div>
           </Card>
 
           <Card>
@@ -437,9 +569,19 @@ export default function LabManagement({ data, store }: Props) {
               <div className="machine-grid">
                 {machines.map((m) => (
                   <div key={m.id} className={`machine-card machine-${m.status}`}>
-                    <strong>{m.name}</strong>
-                    <div className="muted">{roomName(m.roomId)}</div>
-                    {m.config ? <div className="muted">{m.config}</div> : null}
+                    <div className="row-actions" style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                      <div>
+                        <strong>{m.name}</strong>
+                        <div className="muted">{roomName(m.roomId)}</div>
+                        {m.config ? <div className="muted">{m.config}</div> : null}
+                      </div>
+                      {m.qrCode ? (
+                        <QrCodeImage text={qrPayload(m.qrCode)} size={56} alt={`Mã QR của ${m.name}`} />
+                      ) : (
+                        <Badge tone="gray">Chưa có mã QR</Badge>
+                      )}
+                    </div>
+                    <div className="muted">{m.qrCode ? `Mã QR: ${m.qrCode}` : 'Chưa gán mã QR — dùng nút “Gán mã QR” ở trên.'}</div>
                     <div style={{ margin: '8px 0' }}>
                       <Badge tone={machineTone(m.status)}>{LAB_MACHINE_LABELS[m.status]}</Badge>
                     </div>
@@ -456,6 +598,7 @@ export default function LabManagement({ data, store }: Props) {
                       </select>
                     </div>
                     <div className="row-actions" style={{ marginTop: 8 }}>
+                      <button className="btn btn-small" type="button" onClick={() => openMachineProfile(m.id)}>Hồ sơ QR</button>
                       <button className="btn btn-small" type="button" onClick={() => reportBroken(m.id, `${m.name} (${roomName(m.roomId)})`)}>Báo hỏng</button>
                       <button
                         className="btn btn-small btn-danger"
@@ -469,6 +612,122 @@ export default function LabManagement({ data, store }: Props) {
                     </div>
                   </div>
                 ))}
+              </div>
+            )}
+          </Card>
+        </div>
+      )}
+
+      {sub === 'ma-qr' && (
+        <div>
+          <div className="grid grid-3">
+            <Stat label="Tổng số máy" value={String(data.labMachines.length)} sub="trong tất cả các phòng" />
+            <Stat label="Máy đã có mã QR" value={String(machinesWithQr.length)} sub="quét mã để mở hồ sơ máy" />
+            <Stat label="Máy chưa có mã QR" value={String(machinesWithoutQr.length)} sub="dùng nút gán hàng loạt bên dưới" />
+          </div>
+
+          {selectedMachine ? (
+            <MachineProfile
+              machine={selectedMachine}
+              roomName={roomName(selectedMachine.roomId)}
+              data={data}
+              store={store}
+              onClose={() => setSelectedMachineId('')}
+            />
+          ) : null}
+
+          <Card>
+            <h2>Quét mã QR / tra cứu máy</h2>
+            <p className="muted">
+              Quét mã QR dán trên máy bằng camera để mở hồ sơ máy và ghi một lần quét vào nhật ký.
+              Không có camera thì nhập mã QR hoặc tên máy vào ô tra cứu.
+            </p>
+            <div className="row-actions" style={{ marginBottom: 12 }}>
+              {!scanning ? (
+                <button className="btn btn-primary" type="button" onClick={startScan}>Mở camera quét mã QR</button>
+              ) : (
+                <button className="btn btn-danger" type="button" onClick={stopScan}>Dừng quét</button>
+              )}
+            </div>
+            {scanning ? (
+              <video ref={videoRef} className="qr-video" playsInline muted autoPlay />
+            ) : null}
+            {scanMessage ? <p className="muted">{scanMessage}</p> : null}
+            <div className="form-row">
+              <div>
+                <label htmlFor="qr-lookup">Mã QR hoặc tên máy</label>
+                <input
+                  id="qr-lookup"
+                  value={lookupInput}
+                  onChange={(e) => setLookupInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && lookupInput.trim()) lookupMachine(lookupInput)
+                  }}
+                  placeholder="VD: MAY-A1B2C3, GVBM-QR:MAY-A1B2C3 hoặc Máy 03"
+                />
+              </div>
+              <div style={{ flex: '0 0 auto' }}>
+                <button className="btn btn-primary" type="button" onClick={() => lookupInput.trim() && lookupMachine(lookupInput)}>
+                  Tra cứu máy
+                </button>
+              </div>
+            </div>
+            {lookupMessage ? <p style={{ color: '#dc2626', fontWeight: 600 }}>{lookupMessage}</p> : null}
+          </Card>
+
+          <Card>
+            <h2>In lưới nhãn dán mã QR</h2>
+            <div className="form-row">
+              <div>
+                <label htmlFor="qr-print-room">Phòng cần in nhãn</label>
+                <select id="qr-print-room" value={qrRoomFilter} onChange={(e) => setQrRoomFilter(e.target.value)}>
+                  <option value="all">Tất cả các phòng</option>
+                  {data.labRooms.map((r) => (
+                    <option key={r.id} value={r.id}>{r.name}</option>
+                  ))}
+                </select>
+              </div>
+              <div style={{ flex: '0 0 auto' }}>
+                <button className="btn" type="button" disabled={printingLabels} onClick={printRoomLabels}>
+                  {printingLabels ? 'Đang chuẩn bị…' : 'In lưới nhãn dán'}
+                </button>
+              </div>
+              <div style={{ flex: '0 0 auto' }}>
+                <button
+                  className="btn"
+                  type="button"
+                  disabled={machinesWithoutQr.length === 0}
+                  onClick={() => store.assignQrCodes()}
+                >
+                  Gán mã QR cho {machinesWithoutQr.length} máy chưa có mã
+                </button>
+              </div>
+            </div>
+            <p className="muted">Mỗi nhãn gồm mã QR, tên máy, tên phòng và mã QR để dán lên máy. Chỉ in các máy đã có mã QR.</p>
+          </Card>
+
+          <Card>
+            <h3>Danh sách mã QR theo máy</h3>
+            {data.labMachines.length === 0 ? (
+              <EmptyState text="Chưa có máy nào. Sang mục “Máy tính” để thêm máy — máy mới tự được gán mã QR." />
+            ) : (
+              <div className="qr-grid">
+                {[...data.labMachines]
+                  .filter((m) => qrRoomFilter === 'all' || m.roomId === qrRoomFilter)
+                  .sort((a, b) => a.name.localeCompare(b.name, 'vi'))
+                  .map((m) => (
+                    <button key={m.id} type="button" className="qr-card" onClick={() => openMachineProfile(m.id)}>
+                      {m.qrCode ? (
+                        <QrCodeImage text={qrPayload(m.qrCode)} size={96} alt={`Mã QR của ${m.name}`} />
+                      ) : (
+                        <div className="qr-placeholder" style={{ width: 96, height: 96 }}>Chưa có mã</div>
+                      )}
+                      <strong>{m.name}</strong>
+                      <span className="muted">{roomName(m.roomId)}</span>
+                      <span className="muted">{m.qrCode || 'Chưa gán mã QR'}</span>
+                      <span><Badge tone={machineTone(m.status)}>{LAB_MACHINE_LABELS[m.status]}</Badge></span>
+                    </button>
+                  ))}
               </div>
             )}
           </Card>

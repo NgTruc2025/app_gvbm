@@ -1,15 +1,18 @@
 import { useCallback, useEffect, useState } from 'react'
 import { seedData } from './seed'
+import { LAB_MACHINE_LABELS, makeQrCode, uid } from './types'
 import type {
   AppData,
-  Attendance,
-  ClassItem,
-  Grade,
   LabBooking,
   LabEquipment,
   LabMachine,
+  LabMachineActivity,
+  LabMachineActivityKind,
   LabRepair,
   LabRoom,
+  Attendance,
+  ClassItem,
+  Grade,
   LessonPlan,
   Student,
   TaskItem,
@@ -33,7 +36,14 @@ function load(): AppData {
       lessonPlans: Array.isArray(parsed.lessonPlans) ? parsed.lessonPlans : [],
       tasks: Array.isArray(parsed.tasks) ? parsed.tasks : [],
       labRooms: Array.isArray(parsed.labRooms) ? parsed.labRooms : [],
-      labMachines: Array.isArray(parsed.labMachines) ? parsed.labMachines : [],
+      // Migration: máy lưu trước khi có mã QR thì bổ sung trường qrCode rỗng.
+      labMachines: Array.isArray(parsed.labMachines)
+        ? parsed.labMachines.map((m: Partial<LabMachine>) => ({
+            ...m,
+            qrCode: typeof m.qrCode === 'string' ? m.qrCode : '',
+          })) as LabMachine[]
+        : [],
+      labActivities: Array.isArray(parsed.labActivities) ? parsed.labActivities : [],
       labRepairs: Array.isArray(parsed.labRepairs) ? parsed.labRepairs : [],
       labBookings: Array.isArray(parsed.labBookings) ? parsed.labBookings : [],
       labEquipment: Array.isArray(parsed.labEquipment) ? parsed.labEquipment : [],
@@ -70,6 +80,12 @@ export interface Store {
   addLabMachines: (list: LabMachine[]) => void
   updateLabMachine: (m: LabMachine) => void
   deleteLabMachine: (id: string) => void
+  /** Gán mã QR duy nhất cho mọi máy chưa có mã (không ghi đè mã đã có). */
+  assignQrCodes: (roomId?: string) => void
+  addLabActivity: (a: LabMachineActivity) => void
+  deleteLabActivity: (id: string) => void
+  /** Ghi một lần quét mã QR vào nhật ký của máy. */
+  logQrScan: (machineId: string) => void
   addLabRepair: (r: LabRepair) => void
   updateLabRepair: (r: LabRepair) => void
   deleteLabRepair: (id: string) => void
@@ -80,6 +96,39 @@ export interface Store {
   updateLabEquipment: (e: LabEquipment) => void
   deleteLabEquipment: (id: string) => void
   resetAll: () => void
+}
+
+function logActivity(
+  d: AppData,
+  machineId: string,
+  kind: LabMachineActivityKind,
+  note: string,
+): AppData {
+  const entry: LabMachineActivity = {
+    id: uid(),
+    machineId,
+    kind,
+    note,
+    createdAt: new Date().toISOString(),
+  }
+  return { ...d, labActivities: [...d.labActivities, entry] }
+}
+
+/** Gán mã QR duy nhất cho các máy chưa có mã; trả về dữ liệu đã cập nhật. */
+function assignMissingQr(d: AppData, roomId?: string): AppData {
+  const taken = new Set(d.labMachines.map((m) => m.qrCode).filter(Boolean))
+  let next = d
+  for (const m of d.labMachines) {
+    if (m.qrCode || (roomId && m.roomId !== roomId)) continue
+    const code = makeQrCode([...taken])
+    taken.add(code)
+    next = {
+      ...next,
+      labMachines: next.labMachines.map((x) => (x.id === m.id ? { ...x, qrCode: code } : x)),
+    }
+    next = logActivity(next, m.id, 'gan-qr', `Đã gán mã QR ${code}`)
+  }
+  return next
 }
 
 /** Đồng bộ tình trạng máy theo phiếu sửa đang mở của máy đó. */
@@ -173,6 +222,7 @@ export function useStore(): Store {
           ...d,
           labRooms: d.labRooms.filter((x) => x.id !== id),
           labMachines: d.labMachines.filter((x) => x.roomId !== id),
+          labActivities: d.labActivities.filter((x) => !machineIds.has(x.machineId)),
           labBookings: d.labBookings.filter((x) => x.roomId !== id),
           labEquipment: d.labEquipment.filter((x) => x.roomId !== id),
           labRepairs: d.labRepairs.filter(
@@ -180,24 +230,81 @@ export function useStore(): Store {
           ),
         }
       }),
-    addLabMachines: (list) => patch((d) => ({ ...d, labMachines: [...d.labMachines, ...list] })),
+    addLabMachines: (list) =>
+      patch((d) => {
+        // Máy mới tự có mã QR duy nhất; ghi nhật ký tạo máy + gán mã QR.
+        const taken = new Set(d.labMachines.map((m) => m.qrCode).filter(Boolean))
+        const withQr = list.map((m) => {
+          if (m.qrCode) return m
+          const code = makeQrCode([...taken])
+          taken.add(code)
+          return { ...m, qrCode: code }
+        })
+        let next: AppData = { ...d, labMachines: [...d.labMachines, ...withQr] }
+        for (const m of withQr) {
+          next = logActivity(next, m.id, 'tao-may', `Đã tạo máy ${m.name}`)
+          if (m.qrCode) next = logActivity(next, m.id, 'gan-qr', `Đã gán mã QR ${m.qrCode}`)
+        }
+        return next
+      }),
     updateLabMachine: (m) =>
-      patch((d) => ({ ...d, labMachines: d.labMachines.map((x) => (x.id === m.id ? m : x)) })),
+      patch((d) => {
+        const prev = d.labMachines.find((x) => x.id === m.id)
+        let next: AppData = { ...d, labMachines: d.labMachines.map((x) => (x.id === m.id ? m : x)) }
+        if (prev && prev.status !== m.status) {
+          next = logActivity(
+            next,
+            m.id,
+            'doi-trang-thai',
+            `Đổi trạng thái: ${LAB_MACHINE_LABELS[prev.status]} → ${LAB_MACHINE_LABELS[m.status]}`,
+          )
+        }
+        if (prev && !prev.qrCode && m.qrCode) {
+          next = logActivity(next, m.id, 'gan-qr', `Đã gán mã QR ${m.qrCode}`)
+        }
+        return next
+      }),
+    assignQrCodes: (roomId) => patch((d) => assignMissingQr(d, roomId)),
+    addLabActivity: (a) => patch((d) => ({ ...d, labActivities: [...d.labActivities, a] })),
+    deleteLabActivity: (id) =>
+      patch((d) => ({ ...d, labActivities: d.labActivities.filter((x) => x.id !== id) })),
+    logQrScan: (machineId) =>
+      patch((d) => {
+        const m = d.labMachines.find((x) => x.id === machineId)
+        return logActivity(d, machineId, 'quet-qr', m ? `Đã quét mã QR của ${m.name}` : 'Đã quét mã QR')
+      }),
     deleteLabMachine: (id) =>
       patch((d) => ({
         ...d,
         labMachines: d.labMachines.filter((x) => x.id !== id),
+        labActivities: d.labActivities.filter((x) => x.machineId !== id),
         labRepairs: d.labRepairs.filter((x) => !(x.targetKind === 'may' && x.targetId === id)),
       })),
     addLabRepair: (r) =>
       patch((d) => {
-        const next = { ...d, labRepairs: [...d.labRepairs, r] }
-        return r.targetKind === 'may' && r.targetId ? syncMachineStatus(next, r.targetId) : next
+        let next = { ...d, labRepairs: [...d.labRepairs, r] }
+        if (r.targetKind === 'may' && r.targetId) {
+          next = syncMachineStatus(next, r.targetId)
+          next = logActivity(next, r.targetId, 'bao-hong', `Báo hỏng: ${r.targetLabel}${r.solution ? ` — ${r.solution}` : ''}`)
+        }
+        return next
       }),
     updateLabRepair: (r) =>
       patch((d) => {
-        const next = { ...d, labRepairs: d.labRepairs.map((x) => (x.id === r.id ? r : x)) }
-        return r.targetKind === 'may' && r.targetId ? syncMachineStatus(next, r.targetId) : next
+        const prev = d.labRepairs.find((x) => x.id === r.id)
+        let next = { ...d, labRepairs: d.labRepairs.map((x) => (x.id === r.id ? r : x)) }
+        if (r.targetKind === 'may' && r.targetId) {
+          next = syncMachineStatus(next, r.targetId)
+          if (prev && prev.status !== 'da-xong' && r.status === 'da-xong') {
+            next = logActivity(
+              next,
+              r.targetId,
+              'sua-xong',
+              `Đã sửa xong: ${r.targetLabel}${r.cost ? ` · Chi phí ${r.cost.toLocaleString('vi-VN')} đ` : ''}${r.solution ? ` · ${r.solution}` : ''}`,
+            )
+          }
+        }
+        return next
       }),
     deleteLabRepair: (id) =>
       patch((d) => {

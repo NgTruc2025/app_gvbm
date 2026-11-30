@@ -18,6 +18,16 @@ bằng `localStorage` trên trình duyệt của người dùng.
    Máy 01–40, đổi tình trạng nhanh, báo hỏng), phiếu sửa chữa (tự đồng bộ tình trạng máy),
    lịch đặt phòng (tự chặn trùng lịch cùng phòng/ngày/buổi/tiết), thiết bị & phần mềm
    (kèm ghi chú bản quyền), kiểm kê cuối kỳ theo phòng. Dữ liệu phòng máy bắt đầu trống.
+8. **Mã QR cho từng máy**: mỗi máy có một mã QR duy nhất, tự gán khi tạo máy mới; nút gán hàng
+   loạt cho các máy chưa có mã (không ghi đè mã đã có). Mục “Mã QR & Lịch sử” cho phép xem mã QR
+   lớn của từng máy, tải ảnh PNG, in lưới nhãn dán cho cả phòng, quét QR bằng camera hoặc nhập
+   mã / tên máy để tra cứu. Mở một máy sẽ thấy hồ sơ máy kèm dòng thời gian hoạt động (tạo máy,
+   gán QR, đổi trạng thái, báo hỏng / sửa xong, lần quét) và lịch sử sửa chữa + chi phí. Nhật ký
+   tự ghi khi đổi trạng thái, báo hỏng, sửa xong, quét QR; giáo viên ghi thêm được hoạt động
+   kiểm tra, vệ sinh, cài đặt, sử dụng. Tổng quan và Dashboard hiện số máy đã / chưa có mã QR.
+   Mã QR render hoàn toàn offline bằng thư viện `qrcode` (đã có trong `package.json`), không gọi
+   API ngoài; quét camera dùng `BarcodeDetector` của trình duyệt (Chrome / Edge trên điện thoại
+   và máy tính) và có ô nhập mã thủ công khi không dùng được camera.
 
 ## Dữ liệu mẫu có sẵn
 

@@ -60,6 +60,7 @@ export function seedData(): AppData {
     // Phòng máy bắt đầu trống: giáo viên tự tạo phòng và máy của mình.
     labRooms: [],
     labMachines: [],
+    labActivities: [],
     labRepairs: [],
     labBookings: [],
     labEquipment: [],

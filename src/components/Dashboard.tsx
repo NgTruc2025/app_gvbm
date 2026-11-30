@@ -19,6 +19,8 @@ export default function Dashboard({ data, classById, onGoTimetable, onGoTasks, o
 
   const today = todayISO()
   const brokenMachines = data.labMachines.filter((m) => m.status === 'hong').length
+  const machinesWithQr = data.labMachines.filter((m) => m.qrCode).length
+  const machinesWithoutQr = data.labMachines.length - machinesWithQr
   const openLabRepairs = data.labRepairs.filter((r) => r.status !== 'da-xong').length
   const roomById = new Map(data.labRooms.map((r) => [r.id, r]))
   const todaysLabBookings = data.labBookings.filter((b) => b.date === today)
@@ -82,6 +84,10 @@ export default function Dashboard({ data, classById, onGoTimetable, onGoTasks, o
             <li>
               <span>Máy hỏng</span>
               <Badge tone={brokenMachines > 0 ? 'red' : 'green'}>{brokenMachines} máy</Badge>
+            </li>
+            <li>
+              <span>Máy đã có mã QR</span>
+              <Badge tone={machinesWithoutQr > 0 ? 'amber' : 'green'}>{machinesWithQr}/{data.labMachines.length} máy</Badge>
             </li>
             <li>
               <span>Phiếu sửa đang mở</span>
